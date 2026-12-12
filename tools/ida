@@ -1,0 +1,4 @@
+#!/bin/sh
+# usage: ida <method> '<json params object>'
+curl -s -m 300 -X POST localhost:13337/mcp -H 'content-type: application/json' \
+  -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$1\",\"params\":${2:-{\}}}" | python3 -c 'import sys,json;d=json.load(sys.stdin);r=d.get("result",d);print(r if isinstance(r,str) else json.dumps(r,indent=1))'

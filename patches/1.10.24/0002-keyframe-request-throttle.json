@@ -1,0 +1,23 @@
+{
+  "id": "0002-keyframe-request-throttle",
+  "title": "Fix keyframe-request throttle: 1.001 ms (ns/us mix-up) -> 250 ms",
+  "doc": "docs/0002-keyframe-request-throttle.md",
+  "target": {
+    "app_version": "1.10.24",
+    "binary": "Contents/MacOS/Boosteroid",
+    "sha256": "0a295000d2a0d675039f58f62a80b654a0850dc2cf735101d6867fbcb13c4ce7"
+  },
+  "function": "Core::Video::RS::Decoder::decodePacket(void const*, unsigned int)",
+  "edits": [
+    {
+      "va": "0x100159a48",
+      "file_offset": "0x159a48",
+      "asm_before": "MOV W9, #0xF4628 (1,001,000 ns)",
+      "asm_after": "MOV W9, #0xEE6B280 (250,000,000 ns)",
+      "before": "09c58852e901a072",
+      "after": "09509652c9dca172",
+      "signature": "887b40f9 09c58852 e901a072 080008cb 1f0109eb",
+      "signature_patch_offset": 4
+    }
+  ]
+}

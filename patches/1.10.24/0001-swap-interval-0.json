@@ -1,0 +1,23 @@
+{
+  "id": "0001-swap-interval-0",
+  "title": "Don't block on vsync in swapBuffers (setSwapInterval(1) -> 0)",
+  "doc": "docs/0001-swap-interval-0.md",
+  "target": {
+    "app_version": "1.10.24",
+    "binary": "Contents/MacOS/Boosteroid",
+    "sha256": "0a295000d2a0d675039f58f62a80b654a0850dc2cf735101d6867fbcb13c4ce7"
+  },
+  "function": "Platform::Mac::OpenGLChecker::_setDefaultFormat()",
+  "edits": [
+    {
+      "va": "0x100196ae0",
+      "file_offset": "0x196ae0",
+      "asm_before": "MOV W1, #1",
+      "asm_after": "MOV W1, #0",
+      "before": "21008052",
+      "after": "01008052",
+      "signature": "e0230091 41008052 ???????? e0230091 21008052 ???????? e0230091",
+      "signature_patch_offset": 16
+    }
+  ]
+}
