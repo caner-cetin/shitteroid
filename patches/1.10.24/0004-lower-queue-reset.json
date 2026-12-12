@@ -1,0 +1,23 @@
+{
+  "id": "0004-lower-queue-reset",
+  "title": "Cap the encoded-frame backlog: flush + keyframe at threshold/4 instead of threshold/2",
+  "doc": "docs/0004-lower-queue-reset.md",
+  "target": {
+    "app_version": "1.10.24",
+    "binary": "Contents/MacOS/Boosteroid",
+    "sha256": "0a295000d2a0d675039f58f62a80b654a0850dc2cf735101d6867fbcb13c4ce7"
+  },
+  "function": "Core::Video::FFMPEG::Decoder::start() decode-thread",
+  "edits": [
+    {
+      "va": "0x10016531c",
+      "file_offset": "0x16531c",
+      "asm_before": "CMP W8, W9, ASR #1   (queue_size vs threshold/2)",
+      "asm_after": "CMP W8, W9, ASR #2   (queue_size vs threshold/4)",
+      "before": "1f05896b",
+      "after": "1f09896b",
+      "signature": "893241b9297d490b1f05896bed000054",
+      "signature_patch_offset": 8
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "0006-enable-game-mode",
+  "title": "Enable macOS Game Mode (LSSupportsGameMode + GCSupportsGameMode)",
+  "doc": "docs/0006-enable-game-mode.md",
+  "target": {
+    "app_version": "1.10.24",
+    "binary": "Contents/MacOS/Boosteroid",
+    "sha256": "0a295000d2a0d675039f58f62a80b654a0850dc2cf735101d6867fbcb13c4ce7"
+  },
+  "function": "Info.plist",
+  "edits": [],
+  "plist": {
+    "LSSupportsGameMode": true,
+    "GCSupportsGameMode": true
+  }
+}

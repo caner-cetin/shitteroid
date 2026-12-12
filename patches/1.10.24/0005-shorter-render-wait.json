@@ -1,0 +1,23 @@
+{
+  "id": "0005-shorter-render-wait",
+  "title": "Halve the decoder's render handshake wait (1000/maxFps -> 500/maxFps)",
+  "doc": "docs/0005-shorter-render-wait.md",
+  "target": {
+    "app_version": "1.10.24",
+    "binary": "Contents/MacOS/Boosteroid",
+    "sha256": "0a295000d2a0d675039f58f62a80b654a0850dc2cf735101d6867fbcb13c4ce7"
+  },
+  "function": "Core::Video::FFMPEG::Decoder::waitRender()",
+  "edits": [
+    {
+      "va": "0x10015ed08",
+      "file_offset": "0x15ed08",
+      "asm_before": "MOV W8, #1000  (tries = 1000 / maxFps)",
+      "asm_after": "MOV W8, #500   (tries = 500 / maxFps)",
+      "before": "087d8052",
+      "after": "883e8052",
+      "signature": "40020037087d8052080dd41a",
+      "signature_patch_offset": 4
+    }
+  ]
+}

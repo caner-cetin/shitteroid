@@ -104,6 +104,8 @@ def cmd_status(args):
     data = binary.read_bytes()
     digest = sha256(binary)
     print(f"{app}  version {ver}  sha256 {digest}")
+    info = app / "Contents" / "Info.plist"
+    pl = plistlib.load(open(info, "rb")) if info.exists() else {}
     for p in load_patches(None if args.any_version else ver):
         pristine = digest == p["target"]["sha256"]
         for e in p["edits"]:
@@ -112,6 +114,10 @@ def cmd_status(args):
                 print(f"  {p['id']:<28} {hex(off)} ({how}): {state}")
             except RuntimeError as ex:
                 print(f"  {p['id']:<28} cannot locate: {ex}")
+        for key, want in (p.get("plist") or {}).items():
+            have = pl.get(key)
+            state = "applied" if have == want else f"unpatched (present: {have!r})"
+            print(f"  {p['id']:<28} Info.plist {key}: {state}")
 
 
 def cmd_apply(args):
@@ -149,6 +155,19 @@ def cmd_apply(args):
     dst.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["ditto", str(src), str(dst)], check=True)
     (dst / "Contents" / "MacOS" / "Boosteroid").write_bytes(bytes(data))
+
+    plist_updates = {}
+    for p in patches:
+        plist_updates.update(p.get("plist") or {})
+    if plist_updates:
+        info = dst / "Contents" / "Info.plist"
+        raw = info.read_bytes()
+        fmt = plistlib.FMT_BINARY if raw.startswith(b"bplist00") else plistlib.FMT_XML
+        pl = plistlib.loads(raw)
+        for key, value in plist_updates.items():
+            pl[key] = value
+            print(f"  {'(Info.plist)':<28} {key} = {value!r}")
+        info.write_bytes(plistlib.dumps(pl, fmt=fmt))
 
     with tempfile.NamedTemporaryFile(suffix=".plist", delete=False) as ent:
         r = subprocess.run(["codesign", "-d", "--entitlements", ":-", str(src)], capture_output=True)

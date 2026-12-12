@@ -107,14 +107,76 @@ until the next hiccup.
 *Decoded FPS* sits near half of *Stream FPS*. Or attach lldb (the shipped app has
 `get-task-allow`) and count calls to `GL::BaseRenderer::paint`.
 
+## Ruled out: the `!_marks group:` warning is not a dropped frame
+
+`0x100159c70` inside `RS::Decoder::decodePacket` warns when a datagram repeats a packet index the
+decoder already has for a frame that is still being assembled. Each of the 12 ring slots has a
+1024-byte bitmap: `1` = missing, `0` = received.
+
+Live evidence (`lldb`, 1.10.24, ring size = 12):
+
+- warning for group `21777`, index `0`: `group == expectedGroup` (the frame currently being
+  assembled), bitmap already had 6 of its 9 packets;
+- the duplicate is dropped before it touches the bitmap/pointers, and the frame then completes
+  normally — no frame is lost at the warning;
+- the cadence is ~17 s of **wall clock**, not 1013.5 frames: the group delta scales with the
+  current fps (1014 @ 60 fps, ~506 @ 30 fps, ~254 @ 15 fps). So this is a periodic sender
+  duplicate (a heartbeat/refresh datagram landing as index 0), not a ring-buffer wrap.
+
+**No patch; do not chase this for the lag.**
+
+## Live measurements (1.10.24, M4, 120 Hz panel)
+
+With 0001 applied, window focused, zero packet loss, passive `task_for_pid` counter reads:
+
+| metric | value |
+|---|---|
+| `GLRender::paint` | ~110 /s |
+| frames received (RS group counter) | 60.0 /s |
+| frames decoded (RS expected group) | 60.0 /s |
+| encoded-frame queue (`this+192`) | 0 |
+
+So 0001 does fix the 30 Hz paint pacing: paint runs at display rate and the queue stays empty.
+
+The failure that remains is different. At 17:06:08 the paint counter **stopped completely** while
+the decoder kept running at 60 fps with an empty queue: the last frame stayed on screen and the
+client kept capturing the mouse. Re-exposing the window (activate/alt-tab) resumed paint
+immediately at ~110 /s. Both the decode thread and the main thread were idle in `sample`, so it is
+not CPU starvation — the GUI render chain simply stopped being driven. 0003 moves presentation off
+the GUI thread so this can't freeze the video.
+
+The large queue depths (30–51) seen earlier were caused by the debugger pausing the process and by
+reading/typing in another window (paint stops when the window is not exposed), not by the client
+under normal play.
+
+## Rejected: threaded render loop (`QSG_RENDER_LOOP=threaded`)
+
+Retargeting the `qputenv` in `_setDefaultFormat` from `"basic"` to `"threaded"` makes the app exit
+immediately on startup (exit code 6). Under lldb the crash is:
+
+```
+thread #33, name = 'QSGRenderThread'
+frame #0: AppKit`-[NSOpenGLContext setView:] + 212   ; brk #0x1
+```
+
+i.e. AppKit throws when Qt's render thread attaches its `NSOpenGLContext` to the window's view.
+The app's GL path is not usable on Qt's threaded render loop, so this is a dead end as a byte
+patch. `0001` and `0002` on their own run fine.
+
 ## Fixes
 
 | # | Change | Risk | Status |
 |---|--------|------|--------|
 | 0001 | `setSwapInterval(1)` → `0`: stop the swap from also waiting for refresh; Qt's update timing still paces frames | Low. Windowed GL is composited, so no tearing | Patch ready, untested in play |
 | 0002 | Keyframe-request throttle `1001000` ns (1 ms, wrong unit) → 250 ms | Low | Patch ready, untested in play |
+| 0004 | Queue reset at `maxFps/4` instead of `/2` (caps backlog ~0.5 s) | Low–Medium | Patch ready, untested in play |
+| 0005 | Render handshake wait `1000/maxFps` → `500/maxFps` | Low | Patch ready, untested in play |
+| 0006 | Info.plist `LSSupportsGameMode` + `GCSupportsGameMode` so macOS enables Game Mode | Low | Patch ready, verify via `gamepolicyd` log |
+| ~~0003~~ | ~~Qt render loop `basic` → `threaded`~~ | — | **Rejected: Qt crashes on startup** (`NSOpenGLContext setView:` on `QSGRenderThread`, see below) |
 | (idea) | Render loop `basic` → `threaded`: paint stops depending on GUI-thread stalls | Medium. Their GL code may assume the GUI thread | Not done |
 | (idea) | Make "newest frame wins" safe: hold `lockRendering` around `assign`/`av_frame_free` and drop the `hasPainted` wait | High. Needs code injection, not a byte patch | Not done |
+| (idea) | Paint watchdog (inject): if `hasPainted` hasn't flipped for >100 ms, force a repaint and release the cursor clip / input tap so the window is usable again | Medium. Dylib injection | Not done |
+| (idea) | Thread QoS (inject): put the decode/network threads in `QOS_CLASS_USER_INTERACTIVE` so macOS stops parking them on E-cores | Low–Medium. Dylib injection | Not done |
 
 ## Useful symbols (1.10.24)
 

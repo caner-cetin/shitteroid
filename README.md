@@ -33,6 +33,9 @@ after updates.
 |----|---------|------|-----|
 | `0001-swap-interval-0` | 1.10.24 | Swap no longer waits for refresh, so the decoder → renderer path stops building up lag | [docs](docs/0001-swap-interval-0.md) |
 | `0002-keyframe-request-throttle` | 1.10.24 | Keyframe requests were only throttled to 1.001 ms (wrong unit) → 250 ms, so loss bursts don't turn into request floods | [docs](docs/0002-keyframe-request-throttle.md) |
+| `0004-lower-queue-reset` | 1.10.24 | Reset the encoded-frame backlog at `maxFps/4` instead of `/2`, capping loss-induced lag at ~0.5 s instead of ~1 s | [docs](docs/0004-lower-queue-reset.md) |
+| `0005-shorter-render-wait` | 1.10.24 | Halve the decoder's render handshake wait (8–16 ms → 4–8 ms) | [docs](docs/0005-shorter-render-wait.md) |
+| `0006-enable-game-mode` | 1.10.24 | Add `LSSupportsGameMode` / `GCSupportsGameMode` to Info.plist so macOS Game Mode actually engages | [docs](docs/0006-enable-game-mode.md) |
 
 ## Layout
 
